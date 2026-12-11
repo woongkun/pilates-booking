@@ -12,8 +12,10 @@ let bookings = [];
   document.getElementById("order-status").onchange = renderOrders;
   document.getElementById("booking-filter").onchange = renderBookings;
   document.getElementById("add-product-btn").onclick = addProduct;
+  document.getElementById("ann-form").onsubmit = addAnnouncement;
+  document.getElementById("ann-edit-form").onsubmit = saveAnnouncement;
   setupDialogs();
-  await Promise.all([loadOrders(), loadBookings(), loadMembers(), loadSlots(), loadProducts()]);
+  await Promise.all([loadOrders(), loadBookings(), loadMembers(), loadSlots(), loadProducts(), loadAnnouncements()]);
 })();
 
 function setupTabs() {
@@ -26,7 +28,7 @@ function setupTabs() {
   });
 }
 
-const who = (p) => p ? `${esc(p.name || "(이름 없음)")}<br><span class="muted" style="font-size:.85rem">${esc(p.email)}</span>` : "-";
+const who = (p) => p ? `${esc(p.name || "(이름 없음)")}<br><span class="muted small">${esc(p.email)}</span>` : "-";
 
 // ===================== 결제 내역 =====================
 async function loadOrders() {
@@ -58,7 +60,7 @@ function renderOrders() {
           <td data-label="금액"><b>${won(o.amount)}</b></td>
           <td data-label="결제수단">${esc(o.method || "-")}</td>
           <td data-label="상태">${orderBadge(o.status)}</td>
-          <td data-label="주문번호" class="muted" style="font-size:.8rem">${esc(o.order_id)}</td>
+          <td data-label="주문번호" class="muted small">${esc(o.order_id)}</td>
         </tr>`).join("")}
       </tbody>
     </table>` : `<div class="card empty">해당하는 결제 내역이 없어요.</div>`;
@@ -370,4 +372,87 @@ async function addProduct() {
   toast("상품을 추가했어요.", "success");
   ["np-name", "np-sessions", "np-price"].forEach((id) => (document.getElementById(id).value = ""));
   loadProducts();
+}
+
+// ===================== 공지사항 =====================
+let announcements = [];
+let editingAnn = null;
+
+async function loadAnnouncements() {
+  const { data, error } = await sb.from("announcements").select("*")
+    .order("pinned", { ascending: false }).order("created_at", { ascending: false });
+  const box = document.getElementById("ann-list");
+  if (error) { box.innerHTML = `<p class="muted">공지를 불러오지 못했어요: ${esc(errMsg(error))}</p>`; return; }
+  announcements = data;
+  box.innerHTML = data.length ? `
+    <ul class="announce-list">
+      ${data.map((a) => `
+        <li class="announce admin-announce">
+          <div class="announce-title">
+            ${a.pinned ? `<span class="badge badge-dark">고정</span> ` : ""}${a.push ? `<span class="badge badge-gray">푸시 보냄</span> ` : ""}${esc(a.title)}
+          </div>
+          <p class="muted small">${fmtDateTime(a.created_at)}${a.updated_at > a.created_at ? " · 수정함" : ""}</p>
+          <div class="announce-body">${esc(a.body).replace(/\n/g, "<br>")}</div>
+          <div class="row-actions">
+            <button class="btn btn-ghost" type="button" onclick="openAnnouncement(${a.id})">수정</button>
+            <button class="btn btn-danger" type="button" onclick="deleteAnnouncement(${a.id})">삭제</button>
+          </div>
+        </li>`).join("")}
+    </ul>` : `<div class="card empty">아직 올린 공지가 없어요.</div>`;
+}
+
+async function addAnnouncement(e) {
+  e.preventDefault();
+  const row = {
+    title: document.getElementById("ann-title").value.trim(),
+    body: document.getElementById("ann-body").value.trim(),
+    pinned: document.getElementById("ann-pinned").checked,
+    push: document.getElementById("ann-push").checked,
+  };
+  if (!setFieldError("ann-title", row.title ? "" : "제목을 입력해 주세요.")) return document.getElementById("ann-title").focus();
+  const ask = row.push ? "공지를 추가할까요?\n푸시 알림을 켠 회원 휴대폰으로 바로 알림이 가요." : "공지를 추가할까요?";
+  if (!confirm(ask)) return;
+  const btn = document.getElementById("ann-submit");
+  btn.disabled = true;
+  const { error } = await sb.from("announcements").insert(row);
+  btn.disabled = false;
+  if (error) return toast("공지를 추가하지 못했어요: " + errMsg(error), "error");
+  toast("공지를 추가했어요.", "success");
+  document.getElementById("ann-form").reset();
+  document.getElementById("ann-push").checked = true;
+  loadAnnouncements();
+}
+
+function openAnnouncement(id) {
+  editingAnn = announcements.find((a) => a.id === id);
+  document.getElementById("ann-edit-title").value = editingAnn.title;
+  document.getElementById("ann-edit-body").value = editingAnn.body;
+  document.getElementById("ann-edit-pinned").checked = editingAnn.pinned;
+  setFieldError("ann-edit-title", "");
+  document.getElementById("ann-dialog").showModal();
+}
+
+async function saveAnnouncement(e) {
+  e.preventDefault();
+  const upd = {
+    title: document.getElementById("ann-edit-title").value.trim(),
+    body: document.getElementById("ann-edit-body").value.trim(),
+    pinned: document.getElementById("ann-edit-pinned").checked,
+    updated_at: new Date().toISOString(),
+  };
+  if (!setFieldError("ann-edit-title", upd.title ? "" : "제목을 입력해 주세요.")) return document.getElementById("ann-edit-title").focus();
+  const { error } = await sb.from("announcements").update(upd).eq("id", editingAnn.id);
+  if (error) return toast("공지를 저장하지 못했어요: " + errMsg(error), "error");
+  document.getElementById("ann-dialog").close();
+  toast("공지를 저장했어요.", "success");
+  loadAnnouncements();
+}
+
+async function deleteAnnouncement(id) {
+  const a = announcements.find((x) => x.id === id);
+  if (!confirm(`'${a.title}' 공지를 삭제할까요?\n삭제하면 회원 화면에서도 사라져요.`)) return;
+  const { error } = await sb.from("announcements").delete().eq("id", id);
+  if (error) return toast("공지를 삭제하지 못했어요: " + errMsg(error), "error");
+  toast("삭제했어요.", "success");
+  loadAnnouncements();
 }

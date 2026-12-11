@@ -2,10 +2,18 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>수업권 구매 | 디바디 필라테스</title>
   <link rel="icon" href="images/favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <!-- 앱(PWA): 홈 화면에 추가했을 때의 이름·아이콘·색 -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="디바디필라테스">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
   <main class="container">
@@ -35,7 +43,7 @@
       <div id="payment-method"></div>
       <div id="agreement"></div>
 
-      <p class="muted" style="font-size:.88rem">
+      <p class="muted small">
         참고: 연습(테스트) 결제예요. 실제로 돈이 나가지 않아요.
       </p>
       <button class="btn btn-block" id="pay-btn" disabled>결제하기</button>
@@ -44,8 +52,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://js.tosspayments.com/v2/standard"></script>
-  <script src="js/config.js?v=9"></script>
-  <script src="js/common.js?v=9"></script>
-  <script src="js/products.js?v=9"></script>
+  <script src="js/config.js?v=17"></script>
+  <script src="js/common.js?v=17"></script>
+  <script src="js/products.js?v=17"></script>
 </body>
 </html>

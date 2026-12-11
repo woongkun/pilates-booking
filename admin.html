@@ -2,10 +2,18 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>관리자 | 디바디 필라테스</title>
   <link rel="icon" href="images/favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <!-- 앱(PWA): 홈 화면에 추가했을 때의 이름·아이콘·색 -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="디바디필라테스">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
   <main class="container">
@@ -25,6 +33,7 @@
       <button class="tab" data-panel="members">회원 목록</button>
       <button class="tab" data-panel="slots">수업 시간 관리</button>
       <button class="tab" data-panel="products">상품 관리</button>
+      <button class="tab" data-panel="announcements">공지사항</button>
     </div>
 
     <!-- 결제 내역 -->
@@ -106,7 +115,42 @@
         <button class="btn btn-block" id="add-product-btn" style="margin-top:16px">상품 추가하기</button>
       </div>
     </section>
+
+    <!-- 공지사항 -->
+    <section class="panel hidden" id="panel-announcements">
+      <div class="card">
+        <h2>새 공지 추가</h2>
+        <form id="ann-form" novalidate>
+          <label for="ann-title">제목</label>
+          <input id="ann-title" maxlength="80" placeholder="예: 12월 25일은 휴무예요">
+          <label for="ann-body">내용</label>
+          <textarea id="ann-body" rows="5" maxlength="2000" placeholder="회원에게 알릴 내용을 적어 주세요."></textarea>
+          <label class="check-row"><input type="checkbox" id="ann-pinned"> 맨 위에 고정</label>
+          <label class="check-row"><input type="checkbox" id="ann-push" checked> 회원 휴대폰에 푸시 알림 보내기</label>
+          <p class="field-hint">푸시 알림은 알림을 켠 회원에게만 가요. 공지를 수정할 때는 다시 보내지 않아요.</p>
+          <button class="btn btn-block" type="submit" id="ann-submit">공지 추가하기</button>
+        </form>
+      </div>
+      <h2 class="section-gap">올린 공지</h2>
+      <div id="ann-list"><p class="muted">불러오는 중...</p></div>
+    </section>
   </main>
+
+  <!-- 공지 수정 창 -->
+  <dialog class="sheet" id="ann-dialog" aria-labelledby="ann-dialog-title">
+    <form id="ann-edit-form" novalidate>
+      <h2 id="ann-dialog-title">공지 수정</h2>
+      <label for="ann-edit-title">제목</label>
+      <input id="ann-edit-title" maxlength="80">
+      <label for="ann-edit-body">내용</label>
+      <textarea id="ann-edit-body" rows="6" maxlength="2000"></textarea>
+      <label class="check-row"><input type="checkbox" id="ann-edit-pinned"> 맨 위에 고정</label>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-close>닫기</button>
+        <button type="submit" class="btn" id="ann-edit-submit">저장</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- 예약 취소 창 -->
   <dialog class="sheet" id="cancel-dialog" aria-labelledby="cancel-title">
@@ -144,8 +188,8 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=9"></script>
-  <script src="js/common.js?v=9"></script>
-  <script src="js/admin.js?v=9"></script>
+  <script src="js/config.js?v=17"></script>
+  <script src="js/common.js?v=17"></script>
+  <script src="js/admin.js?v=17"></script>
 </body>
 </html>

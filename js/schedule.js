@@ -21,7 +21,17 @@ function dayKey(y, m, d) {
   document.getElementById("prev-month").onclick = () => moveMonth(-1);
   document.getElementById("next-month").onclick = () => moveMonth(1);
   load();
+  showLatestNotice();
 })();
+
+// 맨 위에 최신 공지 1개 (고정 공지가 있으면 그것 먼저)
+async function showLatestNotice() {
+  const { data } = await sb.from("announcements").select("title")
+    .order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(1);
+  if (!data || !data.length) return;
+  document.getElementById("notice-banner-title").textContent = data[0].title;
+  document.getElementById("notice-banner").hidden = false;
+}
 
 function moveMonth(n) {
   month = new Date(month.getFullYear(), month.getMonth() + n, 1);
@@ -157,20 +167,7 @@ async function book(slotId, label) {
   load();
 }
 
-// 예약 취소: 수업 전날까지는 횟수가 돌아오고, 수업 당일(한국 시간 0시부터)에는 1회 차감돼요.
-// 차감 여부는 DB 함수(cancel_booking)가 정하고, 화면은 안내 문구만 미리 보여 줘요.
+// 예약 취소는 js/common.js 의 cancelMyBooking 을 같이 써요 (내 예약 페이지와 같은 안내)
 async function cancel(bookingId, label, startIso) {
-  if (new Date(startIso) <= new Date()) {
-    alert("이미 시작한 수업은 취소할 수 없어요.\n궁금한 점은 스튜디오에 연락해 주세요.");
-    return;
-  }
-  const result = isTodayKst(startIso)
-    ? "오늘 수업이라 취소해도 수업 횟수가 돌아오지 않아요. (1회 차감)"
-    : "취소하면 수업 횟수 1회가 돌아와요.";
-  if (!confirm(`${label} 예약을 취소할까요?\n${result}`)) return;
-  const { data, error } = await sb.rpc("cancel_booking", { p_booking_id: bookingId });
-  if (error) toast(errMsg(error), "error");
-  else toast(data.message, data.deducted ? "info" : "success");
-  load();
-  updateNoticeCount();
+  if (await cancelMyBooking(bookingId, label, startIso)) load();
 }

@@ -4,6 +4,16 @@
 const CFG = window.APP_CONFIG;
 const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
 
+// 시험용 DB를 쓰는 중이면(내 컴퓨터 미리 보기) 화면 맨 위에 작게 알려 줘요
+if (CFG.IS_TEST_DB) {
+  document.addEventListener("DOMContentLoaded", () => {
+    const bar = document.createElement("div");
+    bar.className = "test-banner";
+    bar.textContent = "시험용 DB로 보고 있어요. 실제 회원·결제와는 따로예요.";
+    document.body.prepend(bar);
+  });
+}
+
 // ---------- 표시 도우미 ----------
 const won = (n) => Number(n || 0).toLocaleString("ko-KR") + "원";
 
@@ -144,10 +154,22 @@ async function requireLogin(opts = {}) {
   return { user: session.user, profile };
 }
 
-// 로그인/회원가입 뒤 어디로 갈지: 관리자는 관리자 페이지, 회원은 수업권 구매 페이지
+// 앱(홈 화면 아이콘)으로 열었는지: 앱은 login.html?source=pwa 로 시작해요
+if (new URLSearchParams(location.search).get("source") === "pwa") {
+  try { sessionStorage.setItem("openedAsApp", "1"); } catch { /* 괜찮아요 */ }
+}
+function isApp() {
+  let flag = null;
+  try { flag = sessionStorage.getItem("openedAsApp"); } catch { /* 괜찮아요 */ }
+  return flag === "1" || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+}
+
+// 로그인/회원가입 뒤 어디로 갈지: 관리자는 관리자 페이지,
+// 회원은 수업권 구매 페이지 (앱으로 열었으면 바로 수업 예약)
 async function goHomeAfterLogin(userId) {
   const profile = await getProfile(userId);
-  location.replace(profile && profile.is_admin ? "admin.html" : "products.html");
+  if (profile && profile.is_admin) location.replace("admin.html");
+  else location.replace(isApp() ? "schedule.html" : "products.html");
 }
 
 // 다음 페이지에서 보여 줄 알림 (페이지를 옮기면 알림이 사라지니까 잠깐 저장해 둬요)
@@ -175,7 +197,7 @@ function renderHeader(profile) {
   let links;
   if (!profile) links = [["index.html", "스튜디오 소개"], ["index.html#program", "프로그램"], ["index.html#location", "오시는 길"]];
   else if (profile.is_admin) links = [["admin.html", "관리자"], ["schedule.html", "수업 일정"], ["index.html", "스튜디오 소개"]];
-  else links = [["index.html", "스튜디오 소개"], ["products.html", "수업권 구매"], ["schedule.html", "수업 예약"], ["my-payments.html", "내 결제 내역"], ["my-payments.html#notices", "알림"]];
+  else links = [["index.html", "스튜디오 소개"], ["products.html", "수업권 구매"], ["schedule.html", "수업 예약"], ["my-bookings.html", "내 예약"], ["my-payments.html", "내 결제 내역"], ["notices.html", "알림"]];
 
   const header = document.createElement("header");
   header.className = "site-header";
@@ -192,14 +214,15 @@ function renderHeader(profile) {
       <nav class="nav">
         ${links.map(([href, label]) =>
           `<a href="${href}" class="${!href.includes("#") && page(href) === here ? "active" : ""}">${label}${
-            href.endsWith("#notices") ? ` <span class="badge badge-accent nav-count hidden" id="notice-count"></span>` : ""}</a>`).join("")}
+            href === "notices.html" ? ` <span class="badge badge-accent nav-count hidden" id="notice-count"></span>` : ""}</a>`).join("")}
         ${profile
           ? `<span class="nav-user">${esc(profile.name || profile.email)}님</span>
              <button class="btn btn-ghost" id="logout-btn">로그아웃</button>`
           : `<a class="btn nav-cta" href="login.html">로그인 / 회원가입</a>`}
       </nav>
     </div>`;
-  document.body.prepend(header);
+  const banner = document.querySelector(".test-banner");
+  if (banner) banner.after(header); else document.body.prepend(header);
   const menuBtn = header.querySelector(".menu-btn");
   menuBtn.onclick = () => {
     const open = header.classList.toggle("open");
@@ -216,11 +239,171 @@ function renderHeader(profile) {
   if (profile && !profile.is_admin) updateNoticeCount();
 }
 
-// 메뉴의 "알림" 옆에 안 읽은 알림 개수 보여 주기
+// 메뉴의 "알림" 옆에 새 알림 개수 보여 주기 (안 읽은 내 알림 + 새 공지)
 async function updateNoticeCount() {
   const el = document.getElementById("notice-count");
   if (!el) return;
-  const { count } = await sb.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  const { data: count } = await sb.rpc("unread_notice_count");
   el.textContent = count ? `새 알림 ${count}` : "";
   el.classList.toggle("hidden", !count);
 }
+
+// ---------- 예약 취소 (수업 예약·내 예약 페이지가 같이 씀) ----------
+// 수업 전날까지는 횟수가 돌아오고, 수업 당일(한국 시간 0시부터)에는 1회 차감돼요.
+// 취소했으면 true 를 돌려줘요.
+async function cancelMyBooking(bookingId, label, startIso) {
+  if (new Date(startIso) <= new Date()) {
+    alert("이미 시작한 수업은 취소할 수 없어요.\n궁금한 점은 스튜디오에 연락해 주세요.");
+    return false;
+  }
+  const result = isTodayKst(startIso)
+    ? "오늘 수업이라 취소해도 수업 횟수가 돌아오지 않아요. (1회 차감)"
+    : "취소하면 수업 횟수 1회가 돌아와요.";
+  if (!confirm(`${label} 예약을 취소할까요?\n${result}`)) return false;
+  const { data, error } = await sb.rpc("cancel_booking", { p_booking_id: bookingId });
+  if (error) { toast(errMsg(error), "error"); return false; }
+  toast(data.message, data.deducted ? "info" : "success");
+  updateNoticeCount();
+  return true;
+}
+
+// ---------- 푸시 알림 ----------
+// 상태: "unsupported"(이 브라우저는 안 됨) / "ios-browser"(아이폰은 홈 화면 앱에서만)
+//       "denied"(알림을 막아 둠) / "off" / "on"
+const isIOSDevice = () => /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+async function pushState() {
+  if (!CFG.VAPID_PUBLIC_KEY) return "unsupported";
+  if (isIOSDevice() && !isApp()) return "ios-browser";
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  return sub ? "on" : "off";
+}
+
+function vapidKeyBytes(base64) {
+  const pad = "=".repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+// 켜기: 알림 허용 묻기 → 이 기기의 받을 주소 만들기 → DB에 저장
+async function enablePush() {
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    toast("브라우저 설정에서 알림을 허용해 주세요.", "error");
+    return false;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription() ||
+    await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyBytes(CFG.VAPID_PUBLIC_KEY) });
+  const { endpoint, keys } = sub.toJSON();
+  const { error } = await sb.rpc("save_push_subscription", { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
+  if (error) { toast("푸시 알림을 켜지 못했어요: " + errMsg(error), "error"); return false; }
+  toast("푸시 알림을 켰어요.", "success");
+  return true;
+}
+
+// 끄기: DB에서 지우고 이 기기의 받을 주소도 없애기
+async function disablePush() {
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    await sb.rpc("delete_push_subscription", { p_endpoint: sub.endpoint });
+    await sub.unsubscribe();
+  }
+  toast("푸시 알림을 껐어요.", "success");
+  return true;
+}
+
+// ---------- 앱(PWA) ----------
+// 오프라인 캐시 등록 (https 또는 내 컴퓨터 미리 보기에서만 동작)
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+
+// "홈 화면에 추가" 안내: 휴대폰으로 처음 왔을 때 화면 아래에 살짝 보여 줘요.
+// - 이미 앱으로 실행 중이거나, 결제·결제 결과·관리자 페이지에서는 보여 주지 않아요.
+// - 안내가 떠 있는 동안 페이지 아래에 그만큼 여백을 둬서, 맨 아래 내용도 올려서 볼 수 있어요.
+// - "닫기"를 누르면 30일 동안 다시 보여 주지 않아요.
+const INSTALL_HINT_KEY = "installHintClosedAt";
+let installPrompt = null;   // 안드로이드 크롬이 주는 "설치" 기회
+const INSTALL_MSG = {
+  prompt: "홈 화면에 추가하면 바로 열어서 수업을 예약할 수 있어요.",        // 설치 버튼이 있을 때
+  ios: "화면 아래 공유 버튼을 누른 뒤 '홈 화면에 추가'를 골라 주세요.",    // 아이폰 사파리
+  menu: "브라우저 메뉴에서 '홈 화면에 추가'를 골라 주세요.",              // 삼성 인터넷·카카오톡 등
+};
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();       // 크롬 기본 안내 대신 우리 안내를 써요
+  installPrompt = e;
+  const btn = document.getElementById("install-hint-add");
+  if (btn) btn.classList.remove("hidden");
+  const msg = document.getElementById("install-hint-msg");
+  if (msg) msg.textContent = INSTALL_MSG.prompt;
+});
+window.addEventListener("appinstalled", () => {
+  safeStore(INSTALL_HINT_KEY, String(Date.now() + 10 * 365 * 864e5)); // 설치했으면 다시 안 보여 줌
+  closeInstallHint();
+});
+
+function safeStore(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* 저장 못 해도 괜찮아요 */ }
+}
+function safeRead(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function setupInstallHint() {
+  const standalone = isApp();
+  const isPhone = matchMedia("(max-width: 767px)").matches && matchMedia("(pointer: coarse)").matches;
+  const page = location.pathname.split("/").pop();
+  const skip = /^(products|payment-success|payment-fail|admin|offline)(\.html)?$/.test(page); // 결제·관리 화면은 가리지 않게
+  const closedAt = Number(safeRead(INSTALL_HINT_KEY) || 0);
+  if (standalone || !isPhone || skip || Date.now() - closedAt < 30 * 864e5) return;
+
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const box = document.createElement("div");
+  box.className = "install-hint";
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", "홈 화면에 추가 안내");
+  box.innerHTML = `
+    <img src="images/icons/icon-192.png" alt="" class="install-hint-icon">
+    <div class="install-hint-text">
+      <strong>디바디필라테스를 앱처럼 써 보세요</strong>
+      <p id="install-hint-msg">${isIOS ? INSTALL_MSG.ios : installPrompt ? INSTALL_MSG.prompt : INSTALL_MSG.menu}</p>
+    </div>
+    <div class="install-hint-actions">
+      ${isIOS ? "" : `<button class="btn ${installPrompt ? "" : "hidden"}" id="install-hint-add">홈 화면에 추가하기</button>`}
+      <button class="btn btn-ghost" id="install-hint-close">닫기</button>
+    </div>`;
+  setTimeout(() => {
+    document.body.appendChild(box);
+    document.body.style.setProperty("--hint-space", box.offsetHeight + 24 + "px");
+    document.body.classList.add("has-install-hint");
+    requestAnimationFrame(() => box.classList.add("show"));
+    box.querySelector("#install-hint-close").onclick = () => {
+      safeStore(INSTALL_HINT_KEY, String(Date.now()));
+      closeInstallHint();
+    };
+    const add = box.querySelector("#install-hint-add");
+    if (add) add.onclick = async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      installPrompt = null;
+      if (outcome === "accepted") closeInstallHint();
+    };
+  }, 2000);
+}
+function closeInstallHint() {
+  const box = document.querySelector(".install-hint");
+  if (!box) return;
+  box.classList.remove("show");
+  document.body.classList.remove("has-install-hint");
+  setTimeout(() => box.remove(), 300);
+}
+document.addEventListener("DOMContentLoaded", setupInstallHint);

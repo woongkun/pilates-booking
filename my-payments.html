@@ -2,15 +2,23 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>내 결제 내역 | 디바디 필라테스</title>
   <link rel="icon" href="images/favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <!-- 앱(PWA): 홈 화면에 추가했을 때의 이름·아이콘·색 -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="디바디필라테스">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
   <main class="container">
     <h1 class="page-title">내 결제 내역</h1>
-    <p class="page-desc">결제한 수업권, 예약한 수업, 스튜디오 알림을 확인할 수 있어요.</p>
+    <p class="page-desc">결제한 수업권과 남은 수업을 확인할 수 있어요. 예약한 수업은 <a href="my-bookings.html">내 예약</a>에서 볼 수 있어요.</p>
 
     <div class="stat-grid">
       <div class="stat"><div class="label">총 결제 금액</div><div class="value" id="st-amount">-</div></div>
@@ -18,24 +26,15 @@
       <div class="stat"><div class="label">사용한 수업</div><div class="value" id="st-used">-</div></div>
       <div class="stat"><div class="label">남은 수업</div><div class="value" id="st-left">-</div></div>
     </div>
-
-    <section id="notices" class="notice-section">
-      <h2>알림</h2>
-      <p class="muted small">예약을 취소하거나 스튜디오에서 예약을 변경하면 여기에 안내가 남아요.</p>
-      <div id="notice-list"><p class="muted">불러오는 중...</p></div>
-    </section>
+    <p class="muted small">사용한 수업 = 예약한 수업 + 당일 취소로 차감된 수업</p>
 
     <h2 class="section-gap">결제 내역</h2>
     <div class="table-wrap" id="orders"><p class="muted">불러오는 중...</p></div>
-
-    <h2 class="section-gap">내 예약</h2>
-    <p class="muted small">사용한 수업 = 예약한 수업 + 당일 취소로 차감된 수업</p>
-    <div class="table-wrap" id="bookings"><p class="muted">불러오는 중...</p></div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=9"></script>
-  <script src="js/common.js?v=9"></script>
-  <script src="js/my-payments.js?v=9"></script>
+  <script src="js/config.js?v=17"></script>
+  <script src="js/common.js?v=17"></script>
+  <script src="js/my-payments.js?v=17"></script>
 </body>
 </html>

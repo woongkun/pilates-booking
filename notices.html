@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>알림 | 디바디 필라테스</title>
+  <link rel="icon" href="images/favicon.png">
+  <!-- 앱(PWA): 홈 화면에 추가했을 때의 이름·아이콘·색 -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="디바디필라테스">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="css/style.css?v=17">
+</head>
+<body>
+  <main class="container">
+    <h1 class="page-title">알림</h1>
+    <p class="page-desc">스튜디오 공지사항과 내 예약 안내를 모아 볼 수 있어요.</p>
+
+    <section class="push-box card" id="push-box" hidden>
+      <div>
+        <h2>푸시 알림</h2>
+        <p class="muted small" id="push-msg">새 공지가 올라오거나 스튜디오에서 예약을 취소·변경하면 휴대폰으로 알려 드려요.</p>
+      </div>
+      <button class="btn" type="button" id="push-btn" hidden>푸시 알림 켜기</button>
+    </section>
+
+    <section id="announcements">
+      <h2 class="section-gap">공지사항</h2>
+      <div id="announcement-list"><p class="muted">불러오는 중...</p></div>
+    </section>
+
+    <section id="my-notices">
+      <h2 class="section-gap">내 알림</h2>
+      <p class="muted small">예약을 취소하거나 스튜디오에서 예약을 변경하면 여기에 안내가 남아요.</p>
+      <div id="notice-list"><p class="muted">불러오는 중...</p></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=17"></script>
+  <script src="js/common.js?v=17"></script>
+  <script src="js/notices.js?v=17"></script>
+</body>
+</html>
