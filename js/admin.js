@@ -12,6 +12,7 @@ let bookings = [];
   document.getElementById("order-status").onchange = renderOrders;
   document.getElementById("booking-filter").onchange = renderBookings;
   document.getElementById("add-product-btn").onclick = addProduct;
+  setupDialogs();
   await Promise.all([loadOrders(), loadBookings(), loadMembers(), loadSlots(), loadProducts()]);
 })();
 
@@ -66,7 +67,7 @@ function renderOrders() {
 // ===================== 예약 현황 =====================
 async function loadBookings() {
   const { data, error } = await sb.from("bookings")
-    .select("id, status, created_at, canceled_at, profiles(name, email, phone), class_slots(starts_at, ends_at)");
+    .select("id, slot_id, status, created_at, canceled_at, canceled_by, cancel_note, profiles(name, email, phone), class_slots(starts_at, ends_at)");
   if (error) return toast("예약 현황을 불러오지 못했어요: " + errMsg(error), "error");
   bookings = data.filter((b) => b.class_slots);
   const now = new Date();
@@ -80,35 +81,130 @@ function renderBookings() {
   const now = new Date();
   let list = bookings.filter((b) => {
     const future = new Date(b.class_slots.starts_at) > now;
-    if (f === "canceled") return b.status === "canceled";
+    if (f === "canceled") return b.status === "canceled" || b.status === "late_canceled";
     if (b.status !== "booked") return false;
     return f === "upcoming" ? future : !future;
   });
   list.sort((a, b) => new Date(a.class_slots.starts_at) - new Date(b.class_slots.starts_at));
   if (f !== "upcoming") list.reverse();
 
+  const canceled = f === "canceled";
   document.getElementById("bookings-table").innerHTML = list.length ? `
     <table class="list">
-      <thead><tr><th>수업 날짜</th><th>시간</th><th>회원</th><th>전화번호</th><th></th></tr></thead>
+      <thead><tr><th>수업 날짜</th><th>시간</th><th>회원</th><th>전화번호</th>${canceled
+        ? "<th>취소 결과</th><th>취소한 사람</th><th>메모</th>" : "<th></th>"}</tr></thead>
       <tbody>${list.map((b) => `
         <tr>
           <td data-label="수업 날짜">${fmtDay(b.class_slots.starts_at)}</td>
           <td data-label="시간">${fmtTime(b.class_slots.starts_at)}~${fmtTime(b.class_slots.ends_at)}</td>
           <td data-label="회원">${who(b.profiles)}</td>
           <td data-label="전화번호">${esc(b.profiles?.phone || "-")}</td>
-          <td data-label="">${f === "upcoming"
-            ? `<button class="btn btn-ghost btn-sm" onclick="adminCancel(${b.id})">예약 취소</button>` : ""}</td>
+          ${canceled ? `
+          <td data-label="취소 결과">${bookingBadge(b.status)}</td>
+          <td data-label="취소한 사람">${b.canceled_by === "admin" ? "관리자" : "회원"}<br><span class="muted small">${b.canceled_at ? fmtDateTime(b.canceled_at) : ""}</span></td>
+          <td data-label="메모">${esc(b.cancel_note || "-")}</td>`
+          : `<td data-label="">${f === "upcoming" ? `<span class="row-actions">
+              <button class="btn btn-ghost btn-sm" onclick="openMove(${b.id})">변경</button>
+              <button class="btn btn-ghost btn-sm" onclick="openCancel(${b.id})">취소</button></span>` : ""}</td>`}
         </tr>`).join("")}
       </tbody>
     </table>` : `<div class="card empty">해당하는 예약이 없어요.</div>`;
 }
 
-async function adminCancel(id) {
-  if (!confirm("이 예약을 취소할까요?\n취소하면 회원에게 수업 횟수 1회가 돌아가요.")) return;
-  const { error } = await sb.rpc("cancel_booking", { p_booking_id: id });
+// ---------- 예약 취소·변경 창 ----------
+let targetBooking = null;   // 지금 창에서 다루는 예약
+let pickedSlot = null;      // 변경 창에서 고른 수업 시간
+let freeSlots = [];
+
+function setupDialogs() {
+  document.querySelectorAll("dialog [data-close]").forEach((btn) =>
+    (btn.onclick = () => btn.closest("dialog").close()));
+  document.getElementById("cancel-form").onsubmit = submitCancel;
+  document.getElementById("move-day").onchange = renderMoveSlots;
+  document.getElementById("move-submit").onclick = submitMove;
+}
+
+const bookingLabel = (b) =>
+  `${b.profiles?.name || b.profiles?.email || "회원"}님 · ${fmtDay(b.class_slots.starts_at)} ${fmtTime(b.class_slots.starts_at)}~${fmtTime(b.class_slots.ends_at)}`;
+
+function openCancel(id) {
+  targetBooking = bookings.find((b) => b.id === id);
+  document.getElementById("cancel-target").textContent = bookingLabel(targetBooking);
+  document.getElementById("cancel-form").reset();
+  document.getElementById("cancel-dialog").showModal();
+}
+
+async function submitCancel(e) {
+  e.preventDefault();
+  const deduct = document.querySelector('#cancel-form input[name="deduct"]:checked').value === "yes";
+  const note = document.getElementById("cancel-note").value.trim();
+  const btn = document.getElementById("cancel-submit");
+  btn.disabled = true;
+  const { error } = await sb.rpc("cancel_booking",
+    { p_booking_id: targetBooking.id, p_deduct: deduct, p_note: note || null });
+  btn.disabled = false;
   if (error) return toast(errMsg(error), "error");
-  toast("예약을 취소했어요.", "success");
+  document.getElementById("cancel-dialog").close();
+  toast(deduct ? "예약을 취소했어요. 수업 횟수 1회가 차감됐어요." : "예약을 취소했어요. 수업 횟수 1회가 돌아갔어요.", "success");
   loadBookings(); loadMembers(); loadSlots();
+}
+
+async function openMove(id) {
+  targetBooking = bookings.find((b) => b.id === id);
+  pickedSlot = null;
+  document.getElementById("move-target").textContent = "지금 예약: " + bookingLabel(targetBooking);
+  document.getElementById("err-move").textContent = "";
+  const to = new Date(Date.now() + 30 * 24 * 3600 * 1000);
+  const { data, error } = await sb.from("class_slots")
+    .select("id, starts_at, ends_at, bookings(status)")
+    .gt("starts_at", new Date().toISOString()).lt("starts_at", to.toISOString()).order("starts_at");
+  if (error) return toast("수업 시간을 불러오지 못했어요: " + errMsg(error), "error");
+  freeSlots = data.filter((s) => !(s.bookings || []).some((x) => x.status === "booked"));
+  const days = [...new Set(freeSlots.map((s) => kstDate(s.starts_at)))];
+  const select = document.getElementById("move-day");
+  select.innerHTML = days.length
+    ? days.map((d) => {
+        const first = freeSlots.find((s) => kstDate(s.starts_at) === d);
+        return `<option value="${d}">${fmtDay(first.starts_at)}</option>`;
+      }).join("")
+    : `<option value="">빈 수업 시간이 없어요</option>`;
+  renderMoveSlots();
+  document.getElementById("move-dialog").showModal();
+}
+
+function renderMoveSlots() {
+  const day = document.getElementById("move-day").value;
+  const list = freeSlots.filter((s) => kstDate(s.starts_at) === day);
+  pickedSlot = null;
+  const box = document.getElementById("move-slots");
+  box.innerHTML = list.length ? list.map((s) => `
+    <button type="button" class="slot free" data-slot="${s.id}">
+      <div class="s-time">${fmtTime(s.starts_at)}~${fmtTime(s.ends_at)}</div><div class="s-state">예약 가능</div>
+    </button>`).join("")
+    : `<p class="muted">이 날짜에는 빈 수업 시간이 없어요. 수업 시간 관리에서 먼저 추가해 주세요.</p>`;
+  box.querySelectorAll(".slot").forEach((el) => (el.onclick = () => {
+    box.querySelectorAll(".slot").forEach((x) => {
+      x.classList.toggle("picked", x === el);
+      x.querySelector(".s-state").textContent = x === el ? "선택됨" : "예약 가능";
+    });
+    pickedSlot = Number(el.dataset.slot);
+    document.getElementById("err-move").textContent = "";
+  }));
+}
+
+async function submitMove() {
+  if (!pickedSlot) {
+    document.getElementById("err-move").textContent = "바꿀 수업 시간을 골라 주세요.";
+    return;
+  }
+  const btn = document.getElementById("move-submit");
+  btn.disabled = true;
+  const { error } = await sb.rpc("admin_move_booking", { p_booking_id: targetBooking.id, p_new_slot_id: pickedSlot });
+  btn.disabled = false;
+  if (error) return (document.getElementById("err-move").textContent = errMsg(error));
+  document.getElementById("move-dialog").close();
+  toast("예약을 변경했어요. 회원에게 알림을 남겼어요.", "success");
+  loadBookings(); loadSlots();
 }
 
 // ===================== 회원 목록 =====================
@@ -118,14 +214,14 @@ async function loadMembers() {
   document.getElementById("st-members").textContent = data.length + "명";
   document.getElementById("members-table").innerHTML = data.length ? `
     <table class="list">
-      <thead><tr><th>회원</th><th>전화번호</th><th>가입일</th><th>구매</th><th>예약</th><th>남은 횟수</th><th>총 결제</th></tr></thead>
+      <thead><tr><th>회원</th><th>전화번호</th><th>가입일</th><th>구매</th><th>사용</th><th>남은 횟수</th><th>총 결제</th></tr></thead>
       <tbody>${data.map((m) => `
         <tr>
           <td data-label="회원">${who(m)}</td>
           <td data-label="전화번호">${esc(m.phone || "-")}</td>
           <td data-label="가입일">${fmtDay(m.created_at)}</td>
           <td data-label="구매">${m.paid_sessions}회</td>
-          <td data-label="예약">${m.used_sessions}회</td>
+          <td data-label="사용">${m.used_sessions}회</td>
           <td data-label="남은 횟수"><b>${m.remaining}회</b></td>
           <td data-label="총 결제">${won(m.total_paid)}</td>
         </tr>`).join("")}
@@ -196,18 +292,25 @@ async function loadSlots() {
           <td data-label="시간">${fmtTime(s.starts_at)}~${fmtTime(s.ends_at)}</td>
           <td data-label="메모">${esc(s.note || "-")}</td>
           <td data-label="예약한 회원">${b ? who(b.profiles) : `<span class="badge badge-gray">비어 있음</span>`}</td>
-          <td data-label=""><button class="btn btn-danger btn-sm" onclick="deleteSlot(${s.id}, ${b ? "true" : "false"})">삭제</button></td>
+          <td data-label=""><button class="btn btn-danger btn-sm" onclick="deleteSlot(${s.id}, '${b ? "booked" : (s.bookings || []).some((x) => x.status === "late_canceled") ? "late" : ""}')">삭제</button></td>
         </tr>`;
       }).join("")}
       </tbody>
     </table>` : `<div class="card empty">앞으로 30일 동안 추가된 수업 시간이 없어요. 위에서 추가해 주세요.</div>`;
 }
 
-async function deleteSlot(id, hasBooking) {
-  const msg = hasBooking
-    ? "이 수업 시간을 삭제할까요?\n예약한 회원이 있어요. 삭제하면 예약도 함께 사라지고, 회원에게 수업 횟수 1회가 돌아가요."
-    : "이 수업 시간을 삭제할까요?";
-  if (!confirm(msg)) return;
+// 예약이 있는 수업 시간은 바로 삭제하지 않아요.
+// (예약 현황에서 취소해야 회원에게 알림이 가고, 당일 취소 기록도 지워지지 않아요)
+async function deleteSlot(id, state) {
+  if (state === "booked") {
+    alert("예약한 회원이 있어서 삭제할 수 없어요.\n예약 현황에서 예약을 먼저 취소해 주세요. 취소하면 회원에게 알림이 가요.");
+    return;
+  }
+  if (state === "late") {
+    alert("당일 취소로 수업 횟수가 차감된 기록이 있어서 삭제할 수 없어요.\n삭제하면 차감 기록이 사라져요.");
+    return;
+  }
+  if (!confirm("이 수업 시간을 삭제할까요?")) return;
   const { error } = await sb.from("class_slots").delete().eq("id", id);
   if (error) return toast(errMsg(error), "error");
   toast("삭제했어요.", "success");

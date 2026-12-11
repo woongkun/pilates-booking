@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>관리자 | 디바디 필라테스</title>
   <link rel="icon" href="images/favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
   <main class="container">
     <h1 class="page-title">관리자 페이지</h1>
-    <p class="page-desc">모든 회원의 결제·예약 내역을 보고, 수업 시간과 상품을 관리해요.</p>
+    <p class="page-desc">모든 회원의 결제·예약 내역을 보고, 예약을 변경·취소하고, 수업 시간과 상품을 관리해요.</p>
 
     <div class="stat-grid">
       <div class="stat"><div class="label">총 매출 (결제 완료)</div><div class="value" id="st-sales">-</div></div>
@@ -108,9 +108,44 @@
     </section>
   </main>
 
+  <!-- 예약 취소 창 -->
+  <dialog class="sheet" id="cancel-dialog" aria-labelledby="cancel-title">
+    <form id="cancel-form" novalidate>
+      <h2 id="cancel-title">예약 취소</h2>
+      <p class="muted" id="cancel-target"></p>
+      <fieldset class="choice">
+        <legend>수업 횟수</legend>
+        <label class="check-row"><input type="radio" name="deduct" value="no" checked> 횟수 돌려주기 (스튜디오 사정 등)</label>
+        <label class="check-row"><input type="radio" name="deduct" value="yes"> 1회 차감 (당일 취소, 연락 없이 오지 않음 등)</label>
+      </fieldset>
+      <label for="cancel-note">회원에게 남길 메모 (선택)</label>
+      <input id="cancel-note" maxlength="100" placeholder="예: 강사 사정으로 취소해요">
+      <p class="field-hint">메모는 회원 알림에 함께 보여요.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-close>닫기</button>
+        <button type="submit" class="btn btn-danger" id="cancel-submit">예약 취소하기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 예약 변경 창 -->
+  <dialog class="sheet" id="move-dialog" aria-labelledby="move-title">
+    <h2 id="move-title">예약 변경</h2>
+    <p class="muted" id="move-target"></p>
+    <label for="move-day">날짜</label>
+    <select id="move-day"></select>
+    <p class="label-text">바꿀 수업 시간</p>
+    <div class="slot-list" id="move-slots"></div>
+    <p class="field-error" id="err-move"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" data-close>닫기</button>
+      <button type="button" class="btn" id="move-submit">변경하기</button>
+    </div>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=6"></script>
-  <script src="js/common.js?v=6"></script>
-  <script src="js/admin.js?v=6"></script>
+  <script src="js/config.js?v=7"></script>
+  <script src="js/common.js?v=7"></script>
+  <script src="js/admin.js?v=7"></script>
 </body>
 </html>

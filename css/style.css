@@ -362,6 +362,29 @@ table.list td input { max-width: 60%; }
 .toast-success { background: var(--success); }
 .toast.hide { opacity: 0; }
 
+/* ---------- 예약 변경·취소 창 (휴대폰: 아래에서 올라오는 창 / 넓은 화면: 가운데 창) ---------- */
+dialog.sheet {
+  border: 0; padding: 22px 20px 20px; width: 100%; max-width: 100%; max-height: 88vh; overflow-y: auto;
+  margin: auto 0 0; border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface); color: var(--text); box-shadow: 0 -6px 24px var(--shade);
+}
+dialog.sheet::backdrop { background: var(--overlay-top); }
+.dialog-actions { display: grid; gap: 8px; margin-top: 22px; }
+.choice { border: 0; padding: 0; margin: 14px 0 0; }
+.choice legend { font-weight: 700; font-size: .95rem; padding: 0; margin-bottom: 4px; }
+.label-text { font-weight: 700; font-size: .95rem; margin: 16px 0 8px; }
+.slot.picked { border: 2px solid var(--accent); background: var(--selected); }
+.slot.picked .s-state { color: var(--accent-text); font-weight: 700; }
+.row-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* ---------- 알림 ---------- */
+.notice-section { margin-bottom: 8px; scroll-margin-top: 90px; }
+.notice-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.notice { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.notice p { margin: 0 0 4px; max-width: 36em; }
+.nav-count { margin-left: 6px; padding: 2px 10px; }
+.section-gap { margin-top: 32px; }
+
 /* =========================================================
    넓은 화면 (태블릿·컴퓨터)
    ========================================================= */
@@ -405,6 +428,21 @@ table.list td input { max-width: 60%; }
   .home-closing h2 { font-size: 2.1rem; }
   .home-closing .home-actions { justify-content: center; }
 
+}
+
+/* =========================================================
+   태블릿 (600~1023px): 표는 카드 모양 그대로, 한 줄에 2개씩
+   ========================================================= */
+@media (min-width: 600px) and (max-width: 1023px) {
+  table.list, table.list tbody { display: block; }
+  table.list tbody { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  table.list tr { margin: 0; }
+}
+
+/* =========================================================
+   넓은 화면 (컴퓨터, 1024px 이상): 표를 진짜 표 모양으로
+   ========================================================= */
+@media (min-width: 1024px) {
   /* 표를 진짜 표 모양으로 */
   table.list { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   table.list thead { display: table-header-group; background: var(--table-head); }
@@ -417,6 +455,12 @@ table.list td input { max-width: 60%; }
   table.list td::before { display: none; }
   table.list td input { max-width: none; }
   table.list tbody tr:last-child td { border-bottom: 0; }
+}
+
+/* 넓은 화면: 창은 가운데에 */
+@media (min-width: 768px) {
+  dialog.sheet { max-width: 520px; margin: auto; border-radius: var(--radius); box-shadow: 0 10px 40px var(--shade); }
+  .dialog-actions { grid-template-columns: 1fr 1fr; }
 }
 
 /* 화면 움직임을 줄이도록 설정한 사람에게는 움직이지 않아요 */

@@ -103,14 +103,20 @@ async function book(slotId, label) {
   load();
 }
 
+// 예약 취소: 수업 전날까지는 횟수가 돌아오고, 수업 당일(한국 시간 0시부터)에는 1회 차감돼요.
+// 차감 여부는 DB 함수(cancel_booking)가 정하고, 화면은 안내 문구만 미리 보여 줘요.
 async function cancel(bookingId, label, startIso) {
-  if (new Date(startIso) - new Date() < 24 * 3600 * 1000) {
-    alert("수업 24시간 전부터는 취소할 수 없어요.\n꼭 취소해야 하면 스튜디오에 연락해 주세요.");
+  if (new Date(startIso) <= new Date()) {
+    alert("이미 시작한 수업은 취소할 수 없어요.\n궁금한 점은 스튜디오에 연락해 주세요.");
     return;
   }
-  if (!confirm(`${label} 예약을 취소할까요?\n취소하면 수업 횟수 1회가 돌아와요.`)) return;
-  const { error } = await sb.rpc("cancel_booking", { p_booking_id: bookingId });
+  const result = isTodayKst(startIso)
+    ? "오늘 수업이라 취소해도 수업 횟수가 돌아오지 않아요. (1회 차감)"
+    : "취소하면 수업 횟수 1회가 돌아와요.";
+  if (!confirm(`${label} 예약을 취소할까요?\n${result}`)) return;
+  const { data, error } = await sb.rpc("cancel_booking", { p_booking_id: bookingId });
   if (error) toast(errMsg(error), "error");
-  else toast("예약을 취소했어요.", "success");
+  else toast(data.message, data.deducted ? "info" : "success");
   load();
+  updateNoticeCount();
 }

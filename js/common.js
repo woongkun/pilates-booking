@@ -24,6 +24,26 @@ function fmtDay(iso) {
   });
 }
 
+// 한국 날짜("2026-12-15")로 바꾸기 → 같은 날인지 비교할 때 사용
+function kstDate(iso) {
+  return new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+}
+// 오늘(한국 시간) 수업인가? (당일 취소 안내 문구용. 실제 차감 판단은 DB 함수 cancel_booking 이 해요)
+function isTodayKst(iso) {
+  return kstDate(iso) === kstDate(new Date());
+}
+
+// 예약 상태 표시
+const BOOKING_STATUS = {
+  booked: ["예약됨", "green"],
+  canceled: ["취소됨 · 횟수 돌려줌", "gray"],
+  late_canceled: ["당일 취소 · 1회 차감", "red"],
+};
+function bookingBadge(status) {
+  const [label, color] = BOOKING_STATUS[status] || [status, "gray"];
+  return `<span class="badge badge-${color}">${label}</span>`;
+}
+
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
@@ -155,7 +175,7 @@ function renderHeader(profile) {
   let links;
   if (!profile) links = [["index.html", "스튜디오 소개"], ["index.html#program", "프로그램"], ["index.html#location", "오시는 길"]];
   else if (profile.is_admin) links = [["admin.html", "관리자"], ["schedule.html", "수업 일정"], ["index.html", "스튜디오 소개"]];
-  else links = [["index.html", "스튜디오 소개"], ["products.html", "수업권 구매"], ["schedule.html", "수업 예약"], ["my-payments.html", "내 결제 내역"]];
+  else links = [["index.html", "스튜디오 소개"], ["products.html", "수업권 구매"], ["schedule.html", "수업 예약"], ["my-payments.html", "내 결제 내역"], ["my-payments.html#notices", "알림"]];
 
   const header = document.createElement("header");
   header.className = "site-header";
@@ -171,7 +191,8 @@ function renderHeader(profile) {
       <button class="btn btn-ghost menu-btn" aria-expanded="false">메뉴</button>
       <nav class="nav">
         ${links.map(([href, label]) =>
-          `<a href="${href}" class="${!href.includes("#") && page(href) === here ? "active" : ""}">${label}</a>`).join("")}
+          `<a href="${href}" class="${!href.includes("#") && page(href) === here ? "active" : ""}">${label}${
+            href.endsWith("#notices") ? ` <span class="badge badge-accent nav-count hidden" id="notice-count"></span>` : ""}</a>`).join("")}
         ${profile
           ? `<span class="nav-user">${esc(profile.name || profile.email)}님</span>
              <button class="btn btn-ghost" id="logout-btn">로그아웃</button>`
@@ -192,4 +213,14 @@ function renderHeader(profile) {
   }));
   const lo = header.querySelector("#logout-btn");
   if (lo) lo.onclick = logout;
+  if (profile && !profile.is_admin) updateNoticeCount();
+}
+
+// 메뉴의 "알림" 옆에 안 읽은 알림 개수 보여 주기
+async function updateNoticeCount() {
+  const el = document.getElementById("notice-count");
+  if (!el) return;
+  const { count } = await sb.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  el.textContent = count ? `새 알림 ${count}` : "";
+  el.classList.toggle("hidden", !count);
 }
