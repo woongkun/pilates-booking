@@ -1,28 +1,33 @@
-// 수업 예약 페이지: 일주일 단위로 수업 시간을 보여주고 예약/취소해요
+// 수업 예약 페이지: 달력에서 날짜를 고르면 그날의 수업 시간이 나와요 (네이버 예약처럼)
+// - 예약할 수 있는 날: 흰 칸 (누를 수 있음)
+// - 예약할 수 없는 날: 흐린 칸 (지난 날, 수업이 없는 날, 예약이 모두 찬 날)
 
 let me = null;
 let remaining = 0;
-let weekStart = startOfWeek(new Date()); // 이번 주 월요일 0시
+const thisMonth = firstOfMonth(new Date());
+let month = thisMonth;      // 지금 보고 있는 달 (1일 0시)
+let byDay = {};             // "2026-12-15" → 그날 수업 시간 목록
+let selected = null;        // 고른 날짜 "2026-12-15"
 
-function startOfWeek(d) {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  const day = (x.getDay() + 6) % 7; // 월요일=0
-  x.setDate(x.getDate() - day);
-  return x;
+function firstOfMonth(d) {
+  return new Date(d.getFullYear(), d.getMonth(), 1);
 }
-function addDays(d, n) {
-  const x = new Date(d);
-  x.setDate(x.getDate() + n);
-  return x;
+function dayKey(y, m, d) {
+  return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
 (async () => {
   me = await requireLogin();
-  document.getElementById("prev-week").onclick = () => { weekStart = addDays(weekStart, -7); load(); };
-  document.getElementById("next-week").onclick = () => { weekStart = addDays(weekStart, 7); load(); };
+  document.getElementById("prev-month").onclick = () => moveMonth(-1);
+  document.getElementById("next-month").onclick = () => moveMonth(1);
   load();
 })();
+
+function moveMonth(n) {
+  month = new Date(month.getFullYear(), month.getMonth() + n, 1);
+  selected = null;
+  load();
+}
 
 async function loadRemaining() {
   const { data, error } = await sb.rpc("remaining_sessions");
@@ -33,41 +38,90 @@ async function loadRemaining() {
 }
 
 async function load() {
-  const weekEnd = addDays(weekStart, 7);
-  document.getElementById("week-range").textContent =
-    `${weekStart.getMonth() + 1}/${weekStart.getDate()} ~ ${addDays(weekEnd, -1).getMonth() + 1}/${addDays(weekEnd, -1).getDate()}`;
-  // 이번 주보다 앞으로는 못 가게
-  document.getElementById("prev-week").disabled = weekStart <= startOfWeek(new Date());
+  const y = month.getFullYear(), m = month.getMonth();
+  document.getElementById("cal-title").textContent = `${y}년 ${m + 1}월`;
+  document.getElementById("prev-month").disabled = month <= thisMonth; // 지난 달로는 못 가게
 
   await loadRemaining();
   const { data, error } = await sb.rpc("get_schedule", {
-    p_from: weekStart.toISOString(), p_to: weekEnd.toISOString(),
+    p_from: month.toISOString(), p_to: new Date(y, m + 1, 1).toISOString(),
   });
-  const box = document.getElementById("schedule");
   if (error) {
-    box.innerHTML = `<p class="muted">일정을 불러오지 못했어요: ${esc(errMsg(error))}</p>`;
+    document.getElementById("calendar").innerHTML =
+      `<p class="muted">일정을 불러오지 못했어요: ${esc(errMsg(error))}</p>`;
     return;
   }
+  byDay = {};
+  for (const s of data) (byDay[kstDate(s.starts_at)] ||= []).push(s);
 
+  // 고른 날짜가 없거나 예약할 수 없는 날이면 → 이 달에서 처음으로 예약 가능한 날을 골라 둠
+  if (!selected || !dayInfo(selected).open) {
+    const days = new Date(y, m + 1, 0).getDate();
+    selected = null;
+    for (let d = 1; d <= days; d++) {
+      const key = dayKey(y, m, d);
+      if (dayInfo(key).open) { selected = key; break; }
+    }
+  }
+  renderCalendar();
+  renderSlots();
+}
+
+// 그날의 상태: open(누를 수 있음), label(칸 아래 작은 글씨)
+function dayInfo(key) {
   const now = new Date();
-  const slots = data.filter((s) => new Date(s.starts_at) > now || s.is_mine);
-  if (!slots.length) {
-    box.innerHTML = `<div class="card empty">이 주에는 예약할 수 있는 수업이 없어요.<br>다음 주를 확인해 보세요.</div>`;
+  const future = (byDay[key] || []).filter((s) => new Date(s.starts_at) > now);
+  const free = future.filter((s) => !s.is_booked);
+  const mine = future.filter((s) => s.is_mine);
+  const open = free.length > 0 || mine.length > 0;
+  let label = "";
+  if (mine.length) label = "내 예약";
+  else if (future.length && !free.length) label = "마감";
+  return { open, label, future };
+}
+
+function renderCalendar() {
+  const y = month.getFullYear(), m = month.getMonth();
+  const firstDow = new Date(y, m, 1).getDay();       // 1일이 무슨 요일인지 (일=0)
+  const days = new Date(y, m + 1, 0).getDate();
+  const todayKey = kstDate(new Date());
+  const week = ["일", "월", "화", "수", "목", "금", "토"];
+
+  let html = week.map((w, i) => `<div class="cal-week${i === 0 ? " sun" : ""}">${w}</div>`).join("");
+  for (let i = 0; i < firstDow; i++) html += `<div class="cal-day blank" aria-hidden="true"></div>`;
+  for (let d = 1; d <= days; d++) {
+    const key = dayKey(y, m, d);
+    const info = dayInfo(key);
+    const dow = (firstDow + d - 1) % 7;
+    const cls = ["cal-day", info.open ? "open" : "", key === selected ? "selected" : "",
+      key === todayKey ? "today" : "", dow === 0 ? "sun" : "", info.label === "내 예약" ? "has-mine" : ""].join(" ");
+    const state = info.open ? (info.label || "예약 가능") : (info.label || "예약 불가");
+    html += `<button class="${cls}" data-day="${key}" ${info.open ? "" : "disabled"}
+      aria-pressed="${key === selected}" aria-label="${m + 1}월 ${d}일 ${state}${key === todayKey ? ", 오늘" : ""}">
+      <span class="d-num">${d}</span><span class="d-state">${info.label}</span></button>`;
+  }
+  const grid = document.getElementById("calendar");
+  grid.innerHTML = html;
+  grid.querySelectorAll(".cal-day.open").forEach((el) => (el.onclick = () => {
+    selected = el.dataset.day;
+    renderCalendar();
+    renderSlots();
+    // 휴대폰에서는 달력 아래 시간 목록이 보이도록 살짝 내려 줘요
+    if (window.innerWidth < 768) document.getElementById("day-title").scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+}
+
+function renderSlots() {
+  const title = document.getElementById("day-title");
+  const box = document.getElementById("schedule");
+  if (!selected) {
+    title.textContent = "예약할 수 있는 날이 없어요";
+    box.innerHTML = `<div class="card empty">이 달에는 예약할 수 있는 수업이 없어요.<br>다음 달을 확인해 보세요.</div>`;
     return;
   }
-
-  // 날짜별로 묶기
-  const groups = {};
-  for (const s of slots) (groups[fmtDay(s.starts_at)] ||= []).push(s);
-
-  box.innerHTML = Object.entries(groups).map(([day, list]) => `
-    <div class="day-group">
-      <p class="day-title">${day}</p>
-      <div class="slot-list">
-        ${list.map(slotButton).join("")}
-      </div>
-    </div>`).join("");
-
+  const list = dayInfo(selected).future;
+  title.textContent = fmtDay(list[0].starts_at);
+  box.innerHTML = `<div class="slot-list">${list.map(slotButton).join("")}</div>`;
   box.querySelectorAll(".slot.free").forEach((el) => {
     el.onclick = () => book(Number(el.dataset.slot), el.dataset.label);
   });
