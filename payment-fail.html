@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>결제 실패 | 디바디 필라테스</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <main class="container">
+    <div class="card result">
+      <h1>결제가 완료되지 않았어요</h1>
+      <p class="muted" id="fail-msg">결제가 취소되었거나 문제가 생겼어요.</p>
+      <p class="muted" style="font-size:.85rem" id="fail-code"></p>
+      <a class="btn" href="products.html">다시 결제하기</a>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=6"></script>
+  <script src="js/common.js?v=6"></script>
+  <script>
+    // 토스가 주소 뒤에 실패 이유(code, message)를 붙여서 보내 줘요
+    const q = new URLSearchParams(location.search);
+    if (q.get("message")) document.getElementById("fail-msg").textContent = q.get("message");
+    if (q.get("code")) document.getElementById("fail-code").textContent = "오류 코드: " + q.get("code");
+    requireLogin();
+  </script>
+</body>
+</html>

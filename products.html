@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>수업권 구매 | 디바디 필라테스</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <main class="container">
+    <h1 class="page-title">수업권 구매</h1>
+    <p class="page-desc">원하는 수업권을 고른 뒤 결제해 주세요. 결제 후 바로 수업을 예약할 수 있어요.</p>
+
+    <div class="credit-box">
+      <div>
+        <div class="muted">지금 남은 수업</div>
+        <div><span class="num" id="remaining">-</span> 회</div>
+      </div>
+      <a class="btn btn-ghost" href="schedule.html">수업 예약하러 가기</a>
+    </div>
+
+    <div class="product-grid" id="product-list">
+      <p class="muted">상품을 불러오는 중...</p>
+    </div>
+
+    <!-- 결제 영역: 상품을 고르면 나타나요 -->
+    <section class="card pay-box hidden" id="pay-box">
+      <h2>결제하기</h2>
+      <div class="summary-row"><span>상품</span><span id="sum-name"></span></div>
+      <div class="summary-row"><span>수업 횟수</span><span id="sum-sessions"></span></div>
+      <div class="summary-row total"><span>결제 금액</span><span id="sum-price"></span></div>
+
+      <!-- 토스 결제위젯이 그려지는 곳 -->
+      <div id="payment-method"></div>
+      <div id="agreement"></div>
+
+      <p class="muted" style="font-size:.88rem">
+        참고: 연습(테스트) 결제예요. 실제로 돈이 나가지 않아요.
+      </p>
+      <button class="btn btn-block" id="pay-btn" disabled>결제하기</button>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://js.tosspayments.com/v2/standard"></script>
+  <script src="js/config.js?v=6"></script>
+  <script src="js/common.js?v=6"></script>
+  <script src="js/products.js?v=6"></script>
+</body>
+</html>

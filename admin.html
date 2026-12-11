@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>관리자 | 디바디 필라테스</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <main class="container">
+    <h1 class="page-title">관리자 페이지</h1>
+    <p class="page-desc">모든 회원의 결제·예약 내역을 보고, 수업 시간과 상품을 관리해요.</p>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="label">총 매출 (결제 완료)</div><div class="value" id="st-sales">-</div></div>
+      <div class="stat"><div class="label">결제 완료 건수</div><div class="value" id="st-orders">-</div></div>
+      <div class="stat"><div class="label">회원 수</div><div class="value" id="st-members">-</div></div>
+      <div class="stat"><div class="label">다가오는 예약</div><div class="value" id="st-upcoming">-</div></div>
+    </div>
+
+    <div class="admin-tabs">
+      <button class="tab active" data-panel="orders">결제 내역</button>
+      <button class="tab" data-panel="bookings">예약 현황</button>
+      <button class="tab" data-panel="members">회원 목록</button>
+      <button class="tab" data-panel="slots">수업 시간 관리</button>
+      <button class="tab" data-panel="products">상품 관리</button>
+    </div>
+
+    <!-- 결제 내역 -->
+    <section class="panel" id="panel-orders">
+      <div class="toolbar">
+        <div class="toolbar-field">
+          <label for="order-search">회원 찾기</label>
+          <input id="order-search" placeholder="이름 또는 이메일">
+        </div>
+        <div class="toolbar-field">
+          <label for="order-status">결제 상태</label>
+          <select id="order-status">
+          <option value="">모든 상태</option>
+          <option value="paid">결제 완료</option>
+          <option value="pending">결제 대기</option>
+          <option value="failed">결제 실패</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap" id="orders-table"></div>
+    </section>
+
+    <!-- 예약 현황 -->
+    <section class="panel hidden" id="panel-bookings">
+      <div class="toolbar">
+        <div class="toolbar-field">
+          <label for="booking-filter">보기</label>
+          <select id="booking-filter">
+          <option value="upcoming">다가오는 예약</option>
+          <option value="past">지난 수업</option>
+          <option value="canceled">취소된 예약</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap" id="bookings-table"></div>
+    </section>
+
+    <!-- 회원 목록 -->
+    <section class="panel hidden" id="panel-members">
+      <div class="table-wrap" id="members-table"></div>
+    </section>
+
+    <!-- 수업 시간 관리 -->
+    <section class="panel hidden" id="panel-slots">
+      <div class="card">
+        <h2>수업 시간 추가</h2>
+        <div class="form-row">
+          <div><label for="slot-date">날짜</label><input type="date" id="slot-date"></div>
+          <div>
+            <label for="slot-duration">수업 길이</label>
+            <select id="slot-duration">
+              <option value="50" selected>50분</option>
+              <option value="60">60분</option>
+              <option value="30">30분</option>
+            </select>
+          </div>
+          <div><label for="slot-note">메모 (선택)</label><input id="slot-note" placeholder="예: 기구 필라테스"></div>
+        </div>
+        <label>시작 시간 (여러 개 선택 가능)</label>
+        <div class="time-checks" id="time-checks"></div>
+        <p class="field-error" id="err-time-checks"></p>
+        <button class="btn btn-block" id="add-slots-btn" style="margin-top:16px">선택한 시간 추가하기</button>
+      </div>
+
+      <h2 style="margin-top:24px">추가된 수업 시간 (앞으로 30일)</h2>
+      <div class="table-wrap" id="slots-table"></div>
+    </section>
+
+    <!-- 상품 관리 -->
+    <section class="panel hidden" id="panel-products">
+      <div class="table-wrap" id="products-table"></div>
+      <div class="card" style="margin-top:16px">
+        <h2>새 상품 추가</h2>
+        <div class="form-row">
+          <div><label for="np-name">상품 이름</label><input id="np-name" placeholder="예: 30회권"></div>
+          <div><label for="np-sessions">수업 횟수</label><input id="np-sessions" type="number" min="1" placeholder="30"></div>
+          <div><label for="np-price">가격 (원)</label><input id="np-price" type="number" min="100" step="100" placeholder="1500000"></div>
+        </div>
+        <button class="btn btn-block" id="add-product-btn" style="margin-top:16px">상품 추가하기</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=6"></script>
+  <script src="js/common.js?v=6"></script>
+  <script src="js/admin.js?v=6"></script>
+</body>
+</html>

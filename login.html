@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 | 디바디 필라테스</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <main class="auth-wrap">
+    <div class="card auth-card">
+      <a class="auth-logo" href="index.html"><img src="images/logo.png" alt="디바디 필라테스 처음 화면으로"></a>
+      <p class="auth-sub"><b class="auth-name">디바디 필라테스</b><br>부평 1:1 프라이빗 재활 필라테스</p>
+
+      <form id="login-form" novalidate>
+        <label for="login-email">이메일</label>
+        <input id="login-email" type="email" autocomplete="email" required placeholder="example@email.com">
+        <label for="login-pw">비밀번호</label>
+        <input id="login-pw" type="password" autocomplete="current-password" required placeholder="비밀번호">
+        <p class="form-msg" id="login-msg"></p>
+        <button class="btn btn-block btn-lg" type="submit">로그인하기</button>
+      </form>
+
+      <div class="auth-switch">
+        <span class="muted">아직 회원이 아니신가요?</span>
+        <a class="btn btn-ghost btn-block" href="signup.html">회원가입하기</a>
+      </div>
+      <p class="auth-sub small" style="margin:18px 0 0"><a href="index.html">스튜디오 소개 보기</a></p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=6"></script>
+  <script src="js/common.js?v=6"></script>
+  <script src="js/auth.js?v=6"></script>
+</body>
+</html>

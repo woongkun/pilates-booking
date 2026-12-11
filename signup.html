@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>회원가입 | 디바디 필라테스</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <main class="auth-wrap">
+    <div class="card auth-card">
+      <a class="auth-logo" href="index.html"><img src="images/logo.png" alt="디바디 필라테스 처음 화면으로"></a>
+      <p class="auth-sub"><b class="auth-name">디바디 필라테스 회원가입</b><br>가입하면 바로 수업권을 구매하고 예약할 수 있어요.</p>
+
+      <form id="signup-form" novalidate>
+        <label for="su-name">이름</label>
+        <input id="su-name" type="text" autocomplete="name" placeholder="홍길동" maxlength="20">
+        <p class="field-error" id="err-su-name"></p>
+
+        <label for="su-phone">전화번호</label>
+        <input id="su-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-1234-5678" maxlength="13">
+        <p class="field-hint">수업 안내 연락에 사용해요. 숫자만 입력하면 '-'가 자동으로 들어가요.</p>
+        <p class="field-error" id="err-su-phone"></p>
+
+        <label for="su-email">이메일</label>
+        <input id="su-email" type="email" autocomplete="email" placeholder="example@email.com">
+        <p class="field-hint">로그인할 때 아이디로 사용해요.</p>
+        <p class="field-error" id="err-su-email"></p>
+
+        <label for="su-pw">비밀번호</label>
+        <input id="su-pw" type="password" autocomplete="new-password" placeholder="6글자 이상">
+        <p class="field-error" id="err-su-pw"></p>
+
+        <label for="su-pw2">비밀번호 확인</label>
+        <input id="su-pw2" type="password" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력해 주세요">
+        <p class="field-error" id="err-su-pw2"></p>
+
+        <label class="check-row">
+          <input type="checkbox" id="show-pw"> 비밀번호 보기
+        </label>
+
+        <div class="agree-box">
+          <label class="check-row">
+            <input type="checkbox" id="agree"> <span><b>[필수]</b> 개인정보 수집·이용에 동의해요</span>
+          </label>
+          <details>
+            <summary>내용 보기</summary>
+            <ul>
+              <li>모으는 정보: 이름, 전화번호, 이메일</li>
+              <li>쓰는 곳: 회원 확인, 수업 예약과 결제 내역 관리, 수업 안내 연락</li>
+              <li>보관 기간: 회원 탈퇴 때까지 (법으로 정한 기록은 정해진 기간 동안 보관)</li>
+            </ul>
+          </details>
+          <p class="field-error" id="err-agree"></p>
+        </div>
+
+        <p class="form-msg" id="signup-msg"></p>
+        <button class="btn btn-block btn-lg" type="submit">회원가입하기</button>
+      </form>
+
+      <div class="auth-switch">
+        <span class="muted">이미 회원이신가요?</span>
+        <a class="btn btn-ghost btn-block" href="login.html">로그인하기</a>
+      </div>
+      <p class="auth-sub small" style="margin:18px 0 0"><a href="index.html">스튜디오 소개 보기</a></p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=6"></script>
+  <script src="js/common.js?v=6"></script>
+  <script src="js/signup.js?v=6"></script>
+</body>
+</html>

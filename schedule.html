@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>수업 예약 | 디바디 필라테스</title>
+  <link rel="icon" href="images/favicon.png">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <main class="container">
+    <h1 class="page-title">수업 예약</h1>
+    <p class="page-desc">원하는 시간을 눌러 예약하세요. 1:1 수업이라 한 시간에 한 분만 예약할 수 있어요.<br>
+      예약 취소는 수업 24시간 전까지 가능하고, 취소하면 횟수가 돌아와요.</p>
+
+    <div class="credit-box">
+      <div>
+        <div class="muted">예약할 수 있는 남은 수업</div>
+        <div><span class="num" id="remaining">-</span> 회</div>
+      </div>
+      <a class="btn btn-ghost" href="products.html" id="buy-link">수업권 구매하기</a>
+    </div>
+
+    <div class="week-nav">
+      <button class="btn btn-ghost" id="prev-week">이전 주</button>
+      <span class="range" id="week-range"></span>
+      <button class="btn btn-ghost" id="next-week">다음 주</button>
+    </div>
+
+    <div id="schedule"><p class="muted">일정을 불러오는 중...</p></div>
+
+    <p class="muted" style="font-size:.88rem;margin-top:20px">
+      <span class="badge badge-dark">진한 색 = 내 예약</span>
+      <span class="badge badge-gray">회색 = 이미 예약됨</span>
+    </p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=6"></script>
+  <script src="js/common.js?v=6"></script>
+  <script src="js/schedule.js?v=6"></script>
+</body>
+</html>
