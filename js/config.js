@@ -1,9 +1,9 @@
 // 사이트 설정 값
 // 여기 있는 값은 모두 "공개돼도 괜찮은" 값입니다. (비밀 열쇠는 절대 넣지 마세요!)
 window.APP_CONFIG = {
-  SUPABASE_URL: "https://nmhusflpgfvlgqjsghnm.supabase.co",
+  SUPABASE_URL: "https://lahetxvdeelhdwpujcws.supabase.co",
   // 수파베이스 공개용 열쇠 (보안 규칙(RLS)이 데이터를 지켜 줍니다)
-  SUPABASE_KEY: "sb_publishable_l2-ZwyT7bGDS-42KPCtbTA_FYjbW6S8",
+  SUPABASE_KEY: "sb_publishable_uJo5C1K0Xz-FRyAA8SP9Mg_18EbNsrS",
   // 토스페이먼츠 결제위젯 '연습용' 클라이언트 열쇠 (토스 공식 문서 공개 키)
   TOSS_CLIENT_KEY: "test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm",
   STUDIO_NAME: "디바디 필라테스",
