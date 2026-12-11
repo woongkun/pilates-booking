@@ -25,10 +25,11 @@ $("show-pw").onchange = (e) => {
 };
 
 // 입력칸 검사 규칙: 문제가 있으면 오류 문구, 없으면 빈 문자열
+// (순서 = 화면 순서. 여러 칸이 틀리면 맨 위의 틀린 칸으로 커서가 가요)
 const rules = {
+  email: () => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("su-email").value.trim()) ? "" : "이메일 형식을 확인해 주세요. 예: example@email.com"),
   name: () => ($("su-name").value.trim().length >= 2 ? "" : "이름을 2글자 이상 입력해 주세요."),
   phone: () => (/^01[016789]-\d{3,4}-\d{4}$/.test($("su-phone").value) ? "" : "휴대폰 번호를 확인해 주세요. 예: 010-1234-5678"),
-  email: () => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("su-email").value.trim()) ? "" : "이메일 형식을 확인해 주세요. 예: example@email.com"),
   pw: () => ($("su-pw").value.length >= 6 ? "" : "비밀번호는 6글자 이상이어야 해요."),
   pw2: () => ($("su-pw2").value && $("su-pw2").value === $("su-pw").value ? "" : "비밀번호가 서로 달라요. 다시 입력해 주세요."),
   agree: () => ($("agree").checked ? "" : "개인정보 수집·이용에 동의해 주세요."),

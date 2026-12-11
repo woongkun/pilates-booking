@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>회원가입 | 디바디 필라테스</title>
   <link rel="icon" href="images/favicon.png">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
   <main class="auth-wrap">
@@ -14,6 +14,11 @@
       <p class="auth-sub"><b class="auth-name">디바디 필라테스 회원가입</b><br>가입하면 바로 수업권을 구매하고 예약할 수 있어요.</p>
 
       <form id="signup-form" novalidate>
+        <label for="su-email">이메일 (아이디)</label>
+        <input id="su-email" type="email" autocomplete="email" placeholder="example@email.com">
+        <p class="field-hint">로그인할 때 아이디로 사용해요.</p>
+        <p class="field-error" id="err-su-email"></p>
+
         <label for="su-name">이름</label>
         <input id="su-name" type="text" autocomplete="name" placeholder="홍길동" maxlength="20">
         <p class="field-error" id="err-su-name"></p>
@@ -22,11 +27,6 @@
         <input id="su-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-1234-5678" maxlength="13">
         <p class="field-hint">수업 안내 연락에 사용해요. 숫자만 입력하면 '-'가 자동으로 들어가요.</p>
         <p class="field-error" id="err-su-phone"></p>
-
-        <label for="su-email">이메일</label>
-        <input id="su-email" type="email" autocomplete="email" placeholder="example@email.com">
-        <p class="field-hint">로그인할 때 아이디로 사용해요.</p>
-        <p class="field-error" id="err-su-email"></p>
 
         <label for="su-pw">비밀번호</label>
         <input id="su-pw" type="password" autocomplete="new-password" placeholder="6글자 이상">
@@ -68,8 +68,8 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=7"></script>
-  <script src="js/common.js?v=7"></script>
-  <script src="js/signup.js?v=7"></script>
+  <script src="js/config.js?v=8"></script>
+  <script src="js/common.js?v=8"></script>
+  <script src="js/signup.js?v=8"></script>
 </body>
 </html>
