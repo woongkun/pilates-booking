@@ -3,7 +3,7 @@
 // - 로그인·예약·결제(Supabase, 토스)는 절대 저장하지 않아요. 항상 최신 값만 써요.
 // 이 파일을 고치면 아래 CACHE 숫자를 꼭 1 올려 주세요. (예전 저장본이 자동으로 지워져요)
 
-const CACHE = "debody-v6";
+const CACHE = "debody-v7";
 const PRECACHE = [
   "offline.html",
   "css/style.css?v=17",
